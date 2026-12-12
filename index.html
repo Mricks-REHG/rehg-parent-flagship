@@ -918,6 +918,23 @@
             <input type="text" id="briefing-topic" name="briefingTopic" placeholder="General Principal Conversation" />
           </div>
 
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="briefing-date">Preferred Date (EST) *</label>
+              <input type="date" id="briefing-date" name="briefingDate" required />
+            </div>
+            <div class="form-field">
+              <label for="briefing-time">Preferred Time Slot (EST) *</label>
+              <select id="briefing-time" name="briefingTime" required>
+                <option value="">Select a time slot...</option>
+                <option value="10:30">10:30 AM EST</option>
+                <option value="13:00">1:00 PM EST</option>
+                <option value="15:30">3:30 PM EST</option>
+                <option value="17:00">5:00 PM EST</option>
+              </select>
+            </div>
+          </div>
+
           <div class="form-field">
             <label for="briefing-notes">Operational Context &amp; Objectives</label>
             <textarea
@@ -940,6 +957,77 @@
     </div>
   </div>
 
+  <script>
+    (function () {
+      const PUBLIC_INTAKE_ENDPOINT = "https://ruvyxmpokjdzkagbltac.supabase.co/functions/v1/cc-core-rpc";
+
+      document.addEventListener("DOMContentLoaded", function () {
+        const dateInput = document.getElementById("briefing-date");
+        if (dateInput && !dateInput.value) {
+          const tomorrow = new Date(Date.now() + 86400000);
+          dateInput.value = tomorrow.toISOString().split("T")[0];
+        }
+
+        const form = document.getElementById("principal-briefing-form");
+        const statusEl = document.getElementById("principal-form-status");
+        if (!form) return;
+
+        form.addEventListener("submit", function (e) {
+          const nameVal = (document.getElementById("caller-name")?.value || "").trim();
+          const emailVal = (document.getElementById("caller-email")?.value || "").trim();
+          const venueVal = (document.getElementById("venue-group")?.value || "").trim() || (nameVal ? nameVal + " Group" : "Executive Inquiry");
+          const phoneVal = (document.getElementById("caller-phone")?.value || "").trim();
+          const topicVal = (document.getElementById("briefing-topic")?.value || "").trim() || "General Principal Conversation";
+          const notesVal = (document.getElementById("briefing-notes")?.value || "").trim();
+          const dateVal = (document.getElementById("briefing-date")?.value || "").trim();
+          const timeVal = (document.getElementById("briefing-time")?.value || "").trim();
+
+          if (!nameVal || !emailVal || !dateVal || !timeVal) {
+            if (statusEl) {
+              statusEl.textContent = "Please enter your name, email, preferred date, and time slot.";
+            }
+            return;
+          }
+
+          const params = new URLSearchParams(window.location.search);
+          const repParam = (params.get("rep") || "").trim();
+          const leadParam = (params.get("lead") || "").trim();
+
+          const payload = {
+            action: "submitPublicOptIn",
+            targetSheet: "CEO_ADVISORY_PIPELINE",
+            source_site: "rehgexec.com",
+            opt_in_source: "rehgexec.com",
+            source_page: window.location.pathname || "/",
+            opt_in_type: "CSUITE_CALL",
+            session_type: "PRINCIPAL_DIAGNOSTIC",
+            Venue_Name: venueVal,
+            Decision_Maker: nameVal,
+            Title: "Principal / Executive",
+            Email: emailVal,
+            Phone: phoneVal,
+            Booked_By_Dialer: repParam || "direct@rehgexec.com",
+            Lead_ID: leadParam || "EXEC-WEB-DIRECT",
+            Appointment_Date: dateVal,
+            Appointment_Time: timeVal,
+            Diagnostic_Notes: "[" + topicVal + "] " + notesVal,
+            Meeting_Status: "SCHEDULED_PRINCIPAL_DIAGNOSTIC",
+            Timestamp: new Date().toISOString()
+          };
+
+          fetch(PUBLIC_INTAKE_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).catch(function () {});
+
+          if (statusEl) {
+            statusEl.textContent = "Logged for C-Suite Call (" + dateVal + " @ " + timeVal + " EST • Mricks@rehgexec.com).";
+          }
+        }, true);
+      });
+    })();
+  </script>
   <script src="js/flagship.js?v=6"></script>
 </body>
 </html>
