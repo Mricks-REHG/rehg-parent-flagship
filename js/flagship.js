@@ -1148,17 +1148,15 @@
           if (dom.callerEmail) dom.callerEmail.focus();
           return;
         }
-
-        const mailtoUrl = buildBriefingMailtoUrl();
-        if (dom.formStatus) {
+        
+       if (dom.formStatus) {
           dom.formStatus.textContent =
-            "Opening your email client addressed to " +
+            "Submitting your request to " +
             PRINCIPAL_CONTACT.email +
             " (" +
             PRINCIPAL_CONTACT.phone +
             ")...";
         }
-        window.location.href = mailtoUrl;
       });
     }
 
