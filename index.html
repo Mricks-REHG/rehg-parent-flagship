@@ -1019,11 +1019,28 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
-          }).catch(function () {});
-
-          if (statusEl) {
-            statusEl.textContent = "Logged for C-Suite Call (" + dateVal + " @ " + timeVal + " EST • Mricks@rehgexec.com).";
-          }
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              if (!statusEl) return;
+              if (data && data.ok && data.email_dispatched) {
+                statusEl.textContent =
+                  "Confirmed for " + dateVal + " @ " + timeVal + " EST. Confirmation & calendar invite sent to " + emailVal + " (CC Mricks@rehgexec.com).";
+              } else if (data && data.ok) {
+                statusEl.textContent =
+                  "Booked for " + dateVal + " @ " + timeVal + " EST, but prospect email could not be sent" +
+                  (data.failure_notice_sent ? " (alert sent to Mricks@rehgexec.com)." : " — please contact Mricks@rehgexec.com or 404.594.3765.");
+              } else {
+                statusEl.textContent =
+                  (data && data.error) || "Booking could not be confirmed — please contact Mricks@rehgexec.com or 404.594.3765.";
+              }
+            })
+            .catch(function () {
+              if (statusEl) {
+                statusEl.textContent =
+                  "Network error confirming booking — please contact Mricks@rehgexec.com or 404.594.3765.";
+              }
+            });
         }, true);
       });
     })();
